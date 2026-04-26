@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Teachable Machine Webcam</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* PAGE BACKGROUND */
+body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+/* NAVBAR */
+nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: #4a4e69;
+    padding: 20px 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    height: 140px;
+}
+
+nav .head img {
+    max-height: 100px;
+    width: 260px;
+}
+
+#lists {
+    display: flex;
+    gap: 10px;
+    font-size: 22px;
+    list-style: none;
+    
+}
+
+#lists li a {
+    text-decoration: none;
+    color: white;
+    padding: 8px 15px;
+    border-radius: 10px;
+    transition: 0.3s;
+}
+
+#lists li a:hover {
+    background-color: #caf0f8;
+    color: black;
+}
+
+/* CONTAINER */
+.tm-box {
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(10px);
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+    text-align: center;
+    max-width: 420px;
+    width: 90%;
+    color: white;
+    margin: 60px auto; /* space below navbar */
+}
+
+/* TITLE */
+.tm-box h1 {
+    font-size: 28px;
+    margin-bottom: 20px;
+}
+
+/* BUTTON */
+button {
+    background: #3b82f6;
+    color: white;
+    border: none;
+    padding: 12px 30px;
+    border-radius: 30px;
+    font-size: 18px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover {
+    background: #2563eb;
+    transform: scale(1.05);
+}
+
+/* WEBCAM */
+#webcam-container canvas {
+    border-radius: 15px;
+    margin-top: 20px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+}
+
+/* LABELS */
+#label-container div {
+    margin-top: 8px;
+    font-size: 16px;
+    background: rgba(0,0,0,0.5);
+    padding: 8px;
+    border-radius: 10px;
+    transition: 0.3s;
+}
+
+/* COLORS */
+.on {
+    background: orange !important;
+    color: black;
+    font-weight: bold;
+}
+
+.off {
+    background: red !important;
+    color: white;
+    font-weight: bold;
+}
+
+/* RESPONSIVE NAVBAR */
+@media (max-width: 768px) {
+    nav {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    #lists {
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 10px;
+        font-size: 16px;
+    }
+
+    .head img {
+        max-width: 180px;
+    }
+}
+
+/* MOBILE */
+@media (max-width: 500px) {
+    .tm-box {
+        padding: 20px;
+    }
+
+    button {
+        width: 100%;
+    }
+}
+/* ================= FIXED FOOTER ================= */
+
+footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: rgba(74, 78, 105, 0.95);
+    backdrop-filter: blur(8px);
+    color: white;
+    padding: 12px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 999;
+}
+
+/* Footer text */
+
+footer p {
+    font-size: 16px;
+}
+
+/* Footer links */
+
+footer a {
+    color: #caf0f8;
+    text-decoration: none;
+    margin-left: 15px;
+    font-weight: bold;
+}
+
+footer a:hover {
+    text-decoration: underline;
+}
+
+/* Prevent content hiding behind footer */
+
+body {
+    padding-bottom: 70px;
+}
+
+/* MOBILE FOOTER */
+
+@media (max-width: 600px) {
+    footer {
+        flex-direction: column;
+        gap: 8px;
+        text-align: center;
+        padding: 10px;
+    }
+}
+
+</style>
+</head>
+
+<body>
+<!-- NAVBAR -->
+<nav>
+    <div class="head">
+        <img src="https://img.freepik.com/premium-vector/portfolio-creative-text-banner-with-black-background-illustration_755074-98.jpg?semt=ais_hybrid&w=740&q=80"
+             alt="Logo" />
+    </div>
+    <ul id="lists">
+        <li><a href="./index.html">Home</a></li>
+        <li><a href="./energyseaverAI.html">My idea</a></li>
+        <li><a href="./index.html#parent">About</a></li>
+        <li><a href="./index.html#parent1">Skills</a></li>
+        <li><a href="./index.html#main3">Education</a></li>
+        <li><a href="./index.html#main4">Projects</a></li>
+        <li><a href="./index.html#contact">Contact</a></li>
+    </ul>
+</nav>
+
+<!-- MAIN CONTENT -->
+<div class="tm-box">
+    <h1>ENERGY SAVER AI</h1>
+    <button type="button" onclick="init()">Start</button>
+    <div id="webcam-container"></div>
+    <div id="label-container"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+<script>
+const URL = "https://teachablemachine.withgoogle.com/models/Shm8tdHT6/";
+
+let model, webcam, labelContainer, maxPredictions;
+
+async function init() {
+    const modelURL = URL + "model.json";
+    const metadataURL = URL + "metadata.json";
+
+    model = await tmImage.load(modelURL, metadataURL);
+    maxPredictions = model.getTotalClasses();
+
+    const flip = true;
+    webcam = new tmImage.Webcam(200, 200, flip);
+
+    await webcam.setup();
+    await webcam.play();
+    window.requestAnimationFrame(loop);
+
+    document.getElementById("webcam-container").appendChild(webcam.canvas);
+
+    labelContainer = document.getElementById("label-container");
+    labelContainer.innerHTML = "";
+
+    for (let i = 0; i < maxPredictions; i++) {
+        labelContainer.appendChild(document.createElement("div"));
+    }
+}
+
+async function loop() {
+    webcam.update();
+    await predict();
+    window.requestAnimationFrame(loop);
+}
+
+async function predict() {
+    const prediction = await model.predict(webcam.canvas);
+
+    let highestIndex = 0;
+    for (let i = 1; i < prediction.length; i++) {
+        if (prediction[i].probability > prediction[highestIndex].probability) {
+            highestIndex = i;
+        }
+    }
+
+    for (let i = 0; i < maxPredictions; i++) {
+        const label = prediction[i].className;
+        const prob = prediction[i].probability.toFixed(2);
+
+        const div = labelContainer.childNodes[i];
+        div.className = "";
+        div.innerHTML = label + ": " + prob;
+
+        if (i === highestIndex) {
+            if (label.toLowerCase().includes("on")) {
+                div.classList.add("on");
+            }
+            if (label.toLowerCase().includes("off")) {
+                div.classList.add("off");
+            }
+        }
+    }
+}
+</script>
+<!-- FIXED FOOTER -->
+<footer>
+    <p>© 2026 Sudharshan Jaggula. All Rights Reserved.</p>
+
+    <div class="footer-links">
+        <a href="mailto:jaggulasudharshan@gmail.com">Email</a>
+        <a href="https://www.linkedin.com/" target="_blank">LinkedIn</a>
+    </div>
+</footer>
+
+</body>
+</html>
